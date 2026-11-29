@@ -1,0 +1,11 @@
+.env
+fader-acceso.local.txt
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+

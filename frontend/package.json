@@ -1,0 +1,15 @@
+{
+  "name": "fader-workflow",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {"dev": "next dev", "build": "next build", "start": "next start -H 0.0.0.0", "typecheck": "tsc --noEmit"},
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.2.0",
+    "@fontsource-variable/instrument-sans": "^5.2.0",
+    "lucide-react": "^0.577.0",
+    "next": "16.4.6",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {"@types/node": "^24.0.0", "@types/react": "^19.0.0", "typescript": "^5.9.0"}
+}

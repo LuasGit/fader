@@ -1,0 +1,8 @@
+alembic>=1.16,<2
+argon2-cffi>=23.1,<26
+fastapi>=0.115,<1
+psycopg[binary]>=3.2,<4
+redis>=6,<8
+sqlalchemy>=2.0.40,<2.1
+uvicorn>=0.34,<1
+
