@@ -26,6 +26,14 @@ La campana muestra los avisos de tareas pendientes para tu rol o tu cuenta. Al a
 
 Los roles internos pueden consultar y buscar equipos en **Inventario**. El administrador puede registrar equipos y usar **Administración de flujos** para consultar recorridos protegidos y publicar, reordenar, versionar o retirar flujos lineales. El proxy local de Next.js conserva la cookie de sesión de FastAPI y el navegador usa el mismo origen para el panel y sus solicitudes.
 
+### Auditoría
+
+El administrador puede abrir **Auditoría** desde el menú lateral. **Trámites** muestra los pasos pendientes y atendidos, con el usuario que inició el ticket, el actor que atendió el paso, el rol, el flujo y su versión, las fechas, la respuesta y el destino. Selecciona un número de ticket para aislar su recorrido. Los filtros de fecha de esta vista se aplican a la entrada del paso y usan los días de Bolivia.
+
+**Cambios administrativos** registra las altas de equipos y la publicación, versionado, archivo y eliminación de flujos. Cada cambio se guarda en la misma transacción que la operación. Los pasos históricos se consultan a partir de las tareas existentes. La bitácora administrativa empieza con la migración `0009_auditoria`.
+
+La API ofrece `GET /admin/auditoria/tareas` y `GET /admin/auditoria/cambios`, con filtros y paginación. Las dos vistas requieren el rol administrador y exponen metadatos de seguimiento.
+
 Desde la documentación interactiva, envía `usuario` y `clave` a `POST /auth/login` y consulta `GET /auth/me` para comprobar el rol de la sesión. Para finalizarla, usa `POST /auth/logout` con el encabezado `X-Workflow-Request: logout`.
 
 Compose aplica la migración antes de iniciar la API. Usa `docker compose down` para detener los servicios y conservar los datos. La configuración de ejemplo usa HTTP local. Para un entorno con HTTPS, configura credenciales propias y activa `SESSION_COOKIE_SECURE`.

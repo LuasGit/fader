@@ -9,6 +9,7 @@ const allowed = [
   /^eventos$/,
   /^avisos(\/leer-todos|\/\d+\/leer)?$/,
   /^admin\/flujos(\/[a-z][a-z0-9_]{2,79})?$/,
+  /^admin\/auditoria\/(tareas|cambios)$/,
 ];
 
 async function forward(request: Request, context: { params: Promise<{ path: string[] }> }) {

@@ -14,7 +14,7 @@ from .maintenance import (
     apply_maintenance, equipment_summary, lock_available_equipment,
 )
 from .models import (
-    Equipment, FlowCondition, FlowProcess, FlowVersion, MaintenanceCase,
+    AuditChange, Equipment, FlowCondition, FlowProcess, FlowVersion, MaintenanceCase,
     RegisteredCustomer, Task, Ticket,
 )
 from .registration import FORMS
@@ -135,6 +135,7 @@ def add_equipment(fields: EquipmentForm, db: Database, user: CurrentUser):
     )
     if equipment is None:
         raise HTTPException(409, "Ya existe un equipo con ese código")
+    AuditChange.record(db, user, "registrar", "equipo", equipment.codigo)
     db.commit()
     return equipment_summary(equipment)
 

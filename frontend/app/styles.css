@@ -178,6 +178,24 @@ summary svg { vertical-align: text-bottom; margin-right: 4px; }
 .task-toast button:not(.icon-button) { text-align: left; min-width: 0; border: 0; background: transparent; color: inherit; padding: 5px 0; }
 .task-toast button strong { display: block; overflow-wrap: anywhere; }
 .task-toast button span { font-size: .84rem; }
+.audit { display: grid; gap: 16px; min-width: 0; }
+.audit-nav, .audit-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.audit-nav button[aria-pressed=true] { border-color: #8fac9d; color: var(--forest); background: var(--mint); }
+.audit-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); align-items: end; gap: 12px; padding: 16px; overflow: visible; }
+.audit-filters label { display: grid; gap: 5px; font-weight: 650; font-size: .9rem; min-width: 0; }
+.audit-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+.audit-scroll:focus-visible { outline: 3px solid #7060b6; outline-offset: -3px; }
+.audit-table { width: 100%; min-width: 810px; border-collapse: collapse; text-align: left; }
+.audit-table.audit-changes { min-width: 570px; }
+.audit-table th, .audit-table td { padding: 12px 14px; vertical-align: top; border-bottom: 1px solid var(--line); }
+.audit-table th { background: #f0f5ef; font-size: .86rem; color: var(--muted); }
+.audit-table td { font-size: .91rem; overflow-wrap: anywhere; }
+.audit-table td:has(time), .audit-table th:nth-last-child(2) { white-space: nowrap; }
+.audit-table td > strong, .audit-table td > .audit-meta { display: block; }
+.audit-table tbody tr:hover { background: #f4f9f5; }
+.audit-meta { color: var(--muted); font-size: .83rem; margin-top: 3px; }
+.audit-link { border: 0; padding: 0; font: inherit; font-weight: 650; background: transparent; color: var(--forest); text-decoration: underline; text-underline-offset: 3px; }
+.audit-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 14px; color: var(--muted); font-size: .9rem; }
 @media (max-width: 1060px) {
   .shell { grid-template-columns: 194px minmax(0, 1fr); }
   .work-grid.with-detail { grid-template-columns: 1fr; }

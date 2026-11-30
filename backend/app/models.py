@@ -212,3 +212,21 @@ class InitialLoad(Base):
     codigo: Mapped[str] = mapped_column(String(80), primary_key=True)
     aplicada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+
+class AuditChange(Base):
+    __tablename__ = "auditoria_cambio"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fecha: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    actor: Mapped[str] = mapped_column(String(80))
+    rol: Mapped[str] = mapped_column(String(20))
+    accion: Mapped[str] = mapped_column(String(30))
+    recurso: Mapped[str] = mapped_column(String(20))
+    referencia: Mapped[str] = mapped_column(String(80))
+    version: Mapped[int | None]
+
+    @classmethod
+    def record(cls, db, user, action, resource, reference, version=None):
+        db.add(cls(actor=user.nombre, rol=user.rol, accion=action, recurso=resource,
+                   referencia=reference, version=version))
+

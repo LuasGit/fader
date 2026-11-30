@@ -1,9 +1,10 @@
 'use client';
 
-import { Activity, Archive, Bell, Box, Check, ClipboardList, GitBranch, History, Inbox, LogOut, Plus, RefreshCw, SlidersHorizontal, UserRound, X } from 'lucide-react';
+import { Activity, Archive, Bell, Box, Check, ClipboardList, GitBranch, History, Inbox, LogOut, Plus, RefreshCw, ScrollText, SlidersHorizontal, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { FlowAdmin, Inventory } from './operations';
 import { NoticeBell } from './notice-bell';
+import { Audit } from './audit';
 import { api, ApiError, roleLabels, screens, starts, type Detail, type Equipment, type Field, type Flow, type Identity, type Notices, type Task, type TaskNotice } from './workflow';
 
 const sections = {
@@ -12,6 +13,7 @@ const sections = {
   iniciar: { title: 'Nuevo trámite', description: 'Elige un flujo disponible para iniciar una solicitud.', icon: Plus },
   inventario: { title: 'Inventario', description: 'Consulta la condición de los equipos de sonido.', icon: Box },
   flujos: { title: 'Administración de flujos', description: 'Consulta recorridos y publica versiones de tus flujos lineales.', icon: GitBranch },
+  auditoria: { title: 'Auditoría', description: 'Revisa quién intervino en un trámite y cuándo cambió de paso.', icon: ScrollText },
 };
 type Section = keyof typeof sections;
 type Selection = { ticket: number } | { flow: Flow };
@@ -311,7 +313,7 @@ export function Panel() {
 
   const sectionInfo = sections[section];
   const rows = section === 'entrada' || section === 'salida' ? tasks[section] : [];
-  const operations = section === 'inventario' || section === 'flujos';
+  const operations = section === 'inventario' || section === 'flujos' || section === 'auditoria';
   const actionable = section === 'entrada' && detail?.pendiente &&
     tasks.entrada.some(task => task.id === detail.pendiente?.id) ? detail.pendiente : null;
   const screen = actionable?.pantalla;
@@ -322,7 +324,8 @@ export function Panel() {
     <aside className="rail">
       <Brand />
       <nav aria-label="Panel">{(Object.entries(sections) as [Section, typeof sectionInfo][]).filter(([key]) =>
-        (key !== 'flujos' || identity.rol === 'administrador') && (key !== 'inventario' || identity.rol !== 'cliente')
+        ((key !== 'flujos' && key !== 'auditoria') || identity.rol === 'administrador') &&
+        (key !== 'inventario' || identity.rol !== 'cliente')
       ).map(([key, item]) =>
         <button key={key} onClick={() => navigate(key)} aria-current={section === key ? 'page' : undefined}>
           <item.icon size={19} /><span>{item.title}</span>
@@ -353,6 +356,7 @@ export function Panel() {
         {notice && <p className="notice" role="status"><Check size={18} />{notice}</p>}
         {section === 'flujos' && <FlowAdmin refresh={refreshOperations} onChange={() => void reload(true)} />}
         {section === 'inventario' && <Inventory canAdd={identity.rol === 'administrador'} refresh={refreshOperations} />}
+        {section === 'auditoria' && <Audit refresh={refreshOperations} formatDate={date} />}
         {!operations && <div className={selection ? 'work-grid with-detail' : 'work-grid'}>
           <div className="records">
           {section === 'iniciar' ?

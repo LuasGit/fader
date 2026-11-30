@@ -5,6 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from .auth import router
+from .audit import router as audit_router
 from .db import engine
 from .flow_admin import router as flow_admin_router
 from .live import redis, router as live_router
@@ -16,6 +17,7 @@ app.include_router(router)
 app.include_router(workflow_router)
 app.include_router(flow_admin_router)
 app.include_router(live_router)
+app.include_router(audit_router)
 app.include_router(notices_router)
 
 

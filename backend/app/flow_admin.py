@@ -6,7 +6,7 @@ from sqlalchemy import delete, func, select
 
 from .auth import CurrentUser, Database, workflow_write_access
 from .live import flow_changed
-from .models import FlowCondition, FlowProcess, FlowVersion, Ticket, User
+from .models import AuditChange, FlowCondition, FlowProcess, FlowVersion, Ticket, User
 from .registration import Form
 
 router = APIRouter(prefix="/admin/flujos", tags=["Administración de flujos"])
@@ -89,7 +89,7 @@ def require_existing(db, slug, version=None):
     return definition
 
 
-def publish(db, slug, number, fields):
+def publish(db, slug, number, fields, admin):
     definition = FlowVersion(flujo=slug, version=number, nombre=fields.nombre)
     db.add(definition)
     db.flush()
@@ -113,6 +113,7 @@ def publish(db, slug, number, fields):
         version_id=definition.id, proceso="p0", descripcion="Inicio", tipo="I",
         rol=fields.rol_inicio, procesosiguiente="p1",
     ))
+    AuditChange.record(db, admin, "publicar" if number == 1 else "versionar", "flujo", slug, number)
     db.commit()
     return describe(definition)
 
@@ -152,7 +153,7 @@ def create_definition(fields: NewLinearFlow, db: Database, admin: Admin, backgro
     lock_definition(db, fields.flujo)
     if find_version(db, fields.flujo):
         raise HTTPException(409, "El código del flujo ya existe")
-    result = publish(db, fields.flujo, 1, fields)
+    result = publish(db, fields.flujo, 1, fields, admin)
     background.add_task(flow_changed, fields.rol_inicio)
     return result
 
@@ -164,7 +165,7 @@ def update_definition(flujo: Slug, fields: LinearFlow, db: Database, admin: Admi
     if current.protegido:
         raise HTTPException(403, "El flujo predefinido está protegido")
     previous_role = initial_step(db, current).rol
-    result = publish(db, flujo, current.version + 1, fields)
+    result = publish(db, flujo, current.version + 1, fields, admin)
     background.add_task(flow_changed, previous_role, fields.rol_inicio)
     return result
 
@@ -179,12 +180,16 @@ def remove_definition(flujo: Slug, db: Database, admin: Admin, background: Backg
     ids = select(FlowVersion.id).where(FlowVersion.flujo == flujo)
     used = db.scalar(select(Ticket.id).where(Ticket.version_id.in_(ids)).limit(1))
     if used is not None:
+        if current.archivado:
+            return {"flujo": flujo, "accion": "archivado"}
         current.archivado = True
+        AuditChange.record(db, admin, "archivar", "flujo", flujo, current.version)
         db.commit()
         background.add_task(flow_changed, role)
         return {"flujo": flujo, "accion": "archivado"}
     db.execute(delete(FlowProcess).where(FlowProcess.version_id.in_(ids)))
     db.execute(delete(FlowVersion).where(FlowVersion.flujo == flujo))
+    AuditChange.record(db, admin, "eliminar", "flujo", flujo, current.version)
     db.commit()
     background.add_task(flow_changed, role)
     return {"flujo": flujo, "accion": "eliminado"}
