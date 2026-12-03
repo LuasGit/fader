@@ -22,6 +22,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 15
+    ports:
+      - "127.0.0.1:5433:5432"
 
   redis:
     image: redis:7.4-alpine
