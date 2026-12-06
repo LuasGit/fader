@@ -113,6 +113,14 @@ input[type=radio], input[type=checkbox] { accent-color: var(--forest); }
 .facts dt::first-letter { text-transform: uppercase; }
 .facts dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .task-form, .history { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 13px; }
+.route-context { display: grid; gap: 1px; margin-top: 16px; border: 1px solid var(--line); background: var(--line); border-radius: 9px; overflow: hidden; }
+.route-context > div { background: #f1f7f2; padding: 10px 12px; }
+.route-context h3 { margin: 0 0 4px; color: var(--forest); font-size: .88rem; }
+.route-context strong, .route-context span { display: block; overflow-wrap: anywhere; }
+.route-context span { color: var(--muted); font-size: .88rem; }
+.route-context ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.route-context li { display: flex; align-items: flex-start; gap: 8px; }
+.route-context .route-answer { padding: 1px 6px; border-radius: 5px; background: var(--mint); font-weight: 650; }
 summary { cursor: pointer; color: var(--forest); font-weight: 650; }
 summary svg { vertical-align: text-bottom; margin-right: 4px; }
 .history ol { padding-left: 20px; }

@@ -3,14 +3,20 @@ export type TaskNotice = { tarea_id: number; ticket_id: number; descripcion: str
 export type Notices = { sin_leer: number; avisos: TaskNotice[] };
 export type Task = {
   id: number; ticket_id: number; proceso: string; descripcion: string; rol: string;
-  pantalla: string | null; pregunta: string | null; creada: string; atendida: string | null;
+  pantalla: string; modo_pantalla: 'confirmacion' | 'formulario'; pregunta: string | null; creada: string; atendida: string | null;
+  actor?: string | null;
   actor_id: number | null; destino: string | null; respuesta: boolean | null;
 };
 export type Flow = { flujo: string; nombre: string; protegido: boolean };
 export type Equipment = { id: number; codigo: string; nombre: string; estado?: string };
+export type RouteStep = {
+  proceso: string; descripcion: string; rol: string; pantalla: string; tipo?: string;
+  respuesta?: boolean | null; actor?: string | null; atendida?: string | null;
+};
 export type Detail = {
   ticket_id: number; inicio: string; fin: string | null; resultado: string | null;
   pendiente: Task | null; historial: Task[]; expediente: Record<string, unknown>;
+  recorrido: { anterior: RouteStep | null; siguientes: RouteStep[]; siguientes_de_tu_rol: RouteStep[] };
   codigo_cliente: string | null; garantia_extra: boolean | null; equipo?: Equipment;
   reserva?: Record<string, unknown>; alquiler?: Record<string, unknown>;
   datos_mantenimiento?: { proceso: string; datos: Record<string, unknown> }[];

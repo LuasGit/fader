@@ -4,6 +4,12 @@ Sistema de gestión de trámites para una empresa de sonido. Un cliente puede so
 
 **Estado del proyecto.** FastAPI ejecuta los cuatro flujos protegidos con sesiones por rol, tickets, bandejas e historial. El panel de Next.js incluye atención de tareas, inventario, editor de flujos lineales y actualización en vivo de las bandejas.
 
+## Pantallas y seguimiento de un trámite
+
+Cada proceso guarda una clave `pantalla` y un `modo_pantalla` obligatorio en PostgreSQL. Los modos son `inicio`, `fin`, `confirmacion` y `formulario`. Una confirmación tiene una pantalla identificable y se atiende enviando `{}`. Los formularios existentes conservan sus claves. La migración `0010_pantallas` completa las claves faltantes sin cambiar las versiones de los tickets ni sus transiciones.
+
+En el detalle del ticket, cualquier participante con acceso puede ver el paso anterior, el historial y los siguientes pasos con su rol responsable. Cuando hay una decisión, el detalle distingue las ramas. La próxima intervención para el rol de la sesión indica qué pasos podrían corresponderle según el recorrido.
+
 ## Arranque local
 
 Con Docker Desktop abierto, desde la raíz del proyecto en PowerShell:

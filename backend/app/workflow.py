@@ -15,7 +15,7 @@ from .maintenance import (
 )
 from .models import (
     AuditChange, Equipment, FlowCondition, FlowProcess, FlowVersion, MaintenanceCase,
-    RegisteredCustomer, Task, Ticket,
+    RegisteredCustomer, Task, Ticket, User,
 )
 from .registration import FORMS
 from .rental import RENTAL, RENTAL_FORMS, RentalRequest, apply_rental, rental_decision, rental_detail, start_rental
@@ -55,6 +55,7 @@ def task_summary(task, step, condition=None):
     return {
         "id": task.id, "ticket_id": task.ticket_id, "proceso": task.proceso,
         "descripcion": step.descripcion, "rol": task.rol, "pantalla": step.pantalla,
+        "modo_pantalla": step.modo_pantalla,
         "pregunta": condition.pregunta if condition else None,
         "creada": task.creada, "atendida": task.atendida,
         "actor_id": task.actor_id, "destino": task.destino,
@@ -170,6 +171,52 @@ def outgoing(db: Database, user: CurrentUser):
     return [task_summary(*row) for row in rows]
 
 
+def step_reference(step):
+    return {"proceso": step.proceso, "descripcion": step.descripcion, "rol": step.rol,
+            "tipo": step.tipo, "pantalla": step.pantalla}
+
+
+def step_options(step, condition):
+    if condition is not None:
+        return [(condition.si, True), (condition.no, False)]
+    return [(step.procesosiguiente, None)] if step.procesosiguiente else []
+
+
+def route_context(db, ticket, current, history, role):
+    steps = {step.proceso: step for step in db.scalars(select(FlowProcess).where(
+        FlowProcess.version_id == ticket.version_id,
+    ))}
+    conditions = {row.proceso: row for row in db.scalars(select(FlowCondition).where(
+        FlowCondition.version_id == ticket.version_id,
+    ))}
+    previous = history[-1] if history else next(
+        (step_reference(step) for step in steps.values() if step.tipo == "I"), None,
+    )
+    if current is None:
+        return {"anterior": previous, "siguientes": [], "siguientes_de_tu_rol": []}
+
+    _, step, condition = current
+    options = step_options(step, condition)
+    immediate = [{**step_reference(steps[dest]), "respuesta": answer} for dest, answer in options]
+    # Stop at the first match on each route; a visited set bounds loops and joins.
+    visited = set()
+    role_steps = []
+    queue = [dest for dest, _ in options] if step.rol == role else [step.proceso]
+    while queue:
+        code = queue.pop(0)
+        if code in visited:
+            continue
+        visited.add(code)
+        candidate = steps[code]
+        if candidate.tipo == "F":
+            continue
+        if candidate.rol == role:
+            role_steps.append(step_reference(candidate))
+        else:
+            queue.extend(dest for dest, _ in step_options(candidate, conditions.get(code)))
+    return {"anterior": previous, "siguientes": immediate, "siguientes_de_tu_rol": role_steps}
+
+
 @router.get("/tickets/{ticket_id}")
 def ticket_detail(ticket_id: int, db: Database, user: CurrentUser):
     ticket = db.get(Ticket, ticket_id)
@@ -191,10 +238,15 @@ def ticket_detail(ticket_id: int, db: Database, user: CurrentUser):
             if step.pantalla in ("solicitud_cliente", "subsanar_documentos") and task.datos:
                 dossier.update(task.datos)
     customer = db.get(RegisteredCustomer, ticket.id) if owner or can_act else None
+    actor_ids = {row[0].actor_id for row in rows if row[0].actor_id is not None}
+    actors = dict(db.execute(select(User.id, User.nombre).where(User.id.in_(actor_ids))).all())
+    history = [{**task_summary(*row), "actor": actors.get(row[0].actor_id)}
+               for row in rows if row[0].atendida]
     detail = {
         "ticket_id": ticket.id, "inicio": ticket.inicio, "fin": ticket.fin,
         "resultado": ticket.resultado, "pendiente": task_summary(*current) if current else None,
-        "historial": [task_summary(*row) for row in rows if row[0].atendida],
+        "historial": history,
+        "recorrido": route_context(db, ticket, current, history, user.rol),
         "expediente": dossier, "codigo_cliente": customer.codigo if customer else None,
         "garantia_extra": customer.garantia_extra if customer else None,
     }
@@ -223,11 +275,13 @@ def ticket_detail(ticket_id: int, db: Database, user: CurrentUser):
 
 
 def validate_form(step, data):
-    schema = STEP_FORMS.get(step.pantalla)
-    if schema is None:
+    if step.modo_pantalla == "confirmacion":
         if data:
             raise HTTPException(422, "Este paso no recibe campos. Envía {}.")
         return {}
+    schema = STEP_FORMS.get(step.pantalla)
+    if schema is None:
+        raise HTTPException(409, "La pantalla del paso no está configurada")
     return validate_fields(schema, data)
 
 
@@ -309,5 +363,6 @@ def complete_task(
     return {
         "ticket_id": ticket.id, "destino": destination,
         "rol_siguiente": None if ticket.fin else next_step.rol, "resultado": ticket.resultado,
+        "siguiente": step_reference(next_step),
     }
 

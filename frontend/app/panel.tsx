@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { FlowAdmin, Inventory } from './operations';
 import { NoticeBell } from './notice-bell';
 import { Audit } from './audit';
-import { api, ApiError, roleLabels, screens, starts, type Detail, type Equipment, type Field, type Flow, type Identity, type Notices, type Task, type TaskNotice } from './workflow';
+import { api, ApiError, roleLabels, screens, starts, type Detail, type Equipment, type Field, type Flow, type Identity, type Notices, type RouteStep, type Task, type TaskNotice } from './workflow';
 
 const sections = {
   entrada: { title: 'Bandeja de entrada', description: 'Trámites pendientes de atención para tu rol.', icon: Inbox },
@@ -141,6 +141,29 @@ function Facts({ facts }: { facts: Record<string, unknown> }) {
   return <dl className="facts">{Object.entries(facts).filter(([, value]) => value != null && value !== '').map(([key, value]) =>
     <div key={key}><dt>{valueLabels[key] ?? key.replace(/_centavos$/, '').replaceAll('_', ' ')}</dt><dd>{formatValue(key, value)}</dd></div>
   )}</dl>;
+}
+
+function RouteContext({ recorrido, closed }: { recorrido: Detail['recorrido']; closed: boolean }) {
+  const { anterior, siguientes, siguientes_de_tu_rol: own } = recorrido;
+  function stepText(step: RouteStep) {
+    return <><strong>{step.descripcion}</strong><span>{step.tipo === 'F' ? 'Cierre del trámite' : role(step.rol)}</span></>;
+  }
+  return <section className="route-context" aria-label="Recorrido del trámite">
+    <div><h3>Paso anterior</h3>{anterior ? <>
+      {stepText(anterior)}
+      {anterior.actor && <span>Atendido por {anterior.actor}</span>}
+    </> : <span>Sin pasos anteriores.</span>}</div>
+    <div><h3>{siguientes.length > 1 ? 'Posibles pasos siguientes' : 'Siguiente paso'}</h3>
+      {siguientes.length ? <ul>{siguientes.map(step => <li key={step.proceso + String(step.respuesta)}>
+        {typeof step.respuesta === 'boolean' && <span className="route-answer">{step.respuesta ? 'Sí' : 'No'}</span>}
+        <div>{stepText(step)}</div>
+      </li>)}</ul> : <span>{closed ? 'El trámite está cerrado.' : 'Por definir.'}</span>}
+    </div>
+    {!closed && <div><h3>Próxima intervención de tu rol</h3>
+      {own.length ? <ul>{own.map(step => <li key={step.proceso}><strong>{step.descripcion}</strong></li>)}</ul> :
+        <span>No hay otro paso previsto para tu rol.</span>}
+    </div>}
+  </section>;
 }
 
 export function Panel() {
@@ -301,9 +324,9 @@ export function Panel() {
   }
 
   async function finish(task: Task, values: object) {
-    const result = await api<{ resultado: string | null; rol_siguiente: string | null }>('/tareas/' + task.id + '/atender', values);
+    const result = await api<{ resultado: string | null; rol_siguiente: string | null; siguiente: RouteStep }>('/tareas/' + task.id + '/atender', values);
     setNotice(result.resultado ? 'Trámite cerrado. ' + result.resultado :
-      'Paso registrado. Próximo responsable: ' + role(result.rol_siguiente ?? '') + '.');
+      'Siguiente paso: ' + result.siguiente.descripcion + ' (' + role(result.rol_siguiente ?? '') + ').');
     await reload();
     setSelection({ ticket: task.ticket_id });
   }
@@ -316,8 +339,7 @@ export function Panel() {
   const operations = section === 'inventario' || section === 'flujos' || section === 'auditoria';
   const actionable = section === 'entrada' && detail?.pendiente &&
     tasks.entrada.some(task => task.id === detail.pendiente?.id) ? detail.pendiente : null;
-  const screen = actionable?.pantalla;
-  const form = screen ? screens[screen] : [];
+  const form = actionable?.modo_pantalla === 'confirmacion' ? [] : actionable ? screens[actionable.pantalla] : undefined;
   const ticketShown = selection && 'ticket' in selection && detail?.ticket_id === selection.ticket ? detail : null;
 
   return <div className="shell">
@@ -388,6 +410,7 @@ export function Panel() {
             </> : ticketShown ? <>
               <h2>{ticketShown.resultado ?? ticketShown.pendiente?.descripcion ?? 'Detalle del trámite'}</h2>
               <span className="chip">{ticketShown.fin ? 'Cerrado' : role(ticketShown.pendiente?.rol ?? '')}</span>
+              <RouteContext recorrido={ticketShown.recorrido} closed={Boolean(ticketShown.fin)} />
               {Object.keys(ticketShown.expediente).length > 0 &&
                 <Facts facts={{ ...ticketShown.expediente, codigo_cliente: ticketShown.codigo_cliente, garantia_extra: ticketShown.garantia_extra }} />}
               {ticketShown.reserva && <Facts facts={ticketShown.reserva} />}
@@ -401,11 +424,11 @@ export function Panel() {
                   onSubmit={values => finish(actionable, values)} /> :
                   <p>Este paso usa un formulario que aún no está disponible en el panel.</p>}
               </div>}
-              <details className="history" open={ticketShown.fin ? true : undefined}>
+              <details className="history" open>
                 <summary><History size={17} /> Historial ({ticketShown.historial.length})</summary>
                 <ol>{ticketShown.historial.map(task => <li key={task.id}>
                   <strong>{task.descripcion}{task.respuesta !== null ? (task.respuesta ? ' · Sí' : ' · No') : ''}</strong>
-                  <span>{role(task.rol)} · {task.atendida && date(task.atendida)}</span>
+                  <span>{role(task.rol)}{task.actor ? ' · ' + task.actor : ''} · {task.atendida && date(task.atendida)}</span>
                   {ticketShown.notas?.find(note => note.tarea_id === task.id)?.nota && <span className="history-note">
                     {ticketShown.notas.find(note => note.tarea_id === task.id)?.nota}
                   </span>}

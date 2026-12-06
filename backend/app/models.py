@@ -55,6 +55,13 @@ class FlowVersion(Base):
 class FlowProcess(Base):
     __tablename__ = "flujoproceso"
     __table_args__ = (
+        CheckConstraint("btrim(pantalla) <> ''", name="proceso_pantalla_no_vacia"),
+        CheckConstraint(
+            "(tipo = 'I' AND modo_pantalla = 'inicio') OR "
+            "(tipo = 'F' AND modo_pantalla = 'fin') OR "
+            "(tipo IN ('P', 'D') AND modo_pantalla IN ('confirmacion', 'formulario'))",
+            name="proceso_modo_pantalla_valido",
+        ),
         ForeignKeyConstraint(
             ("version_id", "procesosiguiente"),
             ("flujoproceso.version_id", "flujoproceso.proceso"),
@@ -72,7 +79,8 @@ class FlowProcess(Base):
     descripcion: Mapped[str] = mapped_column(String(200))
     tipo: Mapped[str] = mapped_column(String(1))
     rol: Mapped[str] = mapped_column(String(20))
-    pantalla: Mapped[str | None] = mapped_column(String(80))
+    pantalla: Mapped[str] = mapped_column(String(80))
+    modo_pantalla: Mapped[str] = mapped_column(String(16))
     procesosiguiente: Mapped[str | None] = mapped_column(String(20))
 
 

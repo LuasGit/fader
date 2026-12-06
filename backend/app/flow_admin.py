@@ -98,7 +98,7 @@ def publish(db, slug, number, fields, admin):
     end = len(fields.pasos) + 1
     db.add(FlowProcess(
         version_id=definition.id, proceso=f"p{end}", descripcion=fields.resultado,
-        tipo="F", rol=fields.pasos[-1].rol,
+        tipo="F", rol=fields.pasos[-1].rol, pantalla="fin_flujo", modo_pantalla="fin",
     ))
     db.flush()
     for index in range(end - 1, 0, -1):
@@ -106,12 +106,13 @@ def publish(db, slug, number, fields, admin):
         db.add(FlowProcess(
             version_id=definition.id, proceso=f"p{index}", descripcion=step.descripcion,
             tipo="P", rol=step.rol, pantalla=step.pantalla,
+            modo_pantalla="confirmacion" if step.pantalla == "confirmacion" else "formulario",
             procesosiguiente=f"p{index + 1}",
         ))
         db.flush()
     db.add(FlowProcess(
         version_id=definition.id, proceso="p0", descripcion="Inicio", tipo="I",
-        rol=fields.rol_inicio, procesosiguiente="p1",
+        rol=fields.rol_inicio, procesosiguiente="p1", pantalla="inicio_flujo", modo_pantalla="inicio",
     ))
     AuditChange.record(db, admin, "publicar" if number == 1 else "versionar", "flujo", slug, number)
     db.commit()
