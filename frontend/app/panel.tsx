@@ -9,7 +9,7 @@ import { api, ApiError, roleLabels, screens, starts, type Detail, type Equipment
 
 const sections = {
   entrada: { title: 'Bandeja de entrada', description: 'Trámites pendientes de atención para tu rol.', icon: Inbox },
-  salida: { title: 'Bandeja de salida', description: 'Trámites que ya atendiste y enviaste al siguiente paso.', icon: Archive },
+  salida: { title: 'Bandeja de salida', description: 'Consulta los trámites que iniciaste y los pasos que ya atendiste.', icon: Archive },
   iniciar: { title: 'Nuevo trámite', description: 'Elige un flujo disponible para iniciar una solicitud.', icon: Plus },
   inventario: { title: 'Inventario', description: 'Consulta la condición de los equipos de sonido.', icon: Box },
   flujos: { title: 'Administración de flujos', description: 'Consulta recorridos y publica versiones de tus flujos lineales.', icon: GitBranch },
@@ -316,8 +316,8 @@ export function Panel() {
   }
 
   async function start(flow: Flow, values: object) {
-    const result = await api<{ ticket_id: number }>('/flujos/' + flow.flujo + '/tickets', values);
-    setSection('entrada');
+    const result = await api<{ ticket_id: number; tarea: Task }>('/flujos/' + flow.flujo + '/tickets', values);
+    setSection(result.tarea.rol === identity?.rol ? 'entrada' : 'salida');
     setNotice('Trámite creado.');
     await reload();
     setSelection({ ticket: result.ticket_id });
@@ -389,15 +389,15 @@ export function Panel() {
             )}</div> : <Empty icon={ClipboardList} title={loading ? 'Consultando flujos…' : 'Sin flujos disponibles'}
               message="Aquí aparecerán los flujos que puedes iniciar con tu rol." /> :
             rows.length ? <div className="task-table">
-              <div className="table-label"><span>Trámite</span><span>{section === 'entrada' ? 'Recibido' : 'Atendido'}</span></div>
+              <div className="table-label"><span>Trámite</span><span>{section === 'entrada' ? 'Recibido' : 'Fecha'}</span></div>
               {rows.map(task => <button className="task-row" key={task.id}
                 aria-pressed={ticketShown?.ticket_id === task.ticket_id}
                 onClick={() => { setSelection({ ticket: task.ticket_id }); setNotice(''); }}>
-                <div><span className="ticket-id">#{task.ticket_id} / {task.proceso}</span><strong>{task.descripcion}</strong></div>
+                <div><span className="ticket-id">#{task.ticket_id} / {task.proceso}{task.tipo_registro === 'inicio' ? ' · Iniciado' : ''}</span><strong>{task.descripcion}</strong></div>
                 <time dateTime={task.atendida ?? task.creada}>{date(task.atendida ?? task.creada)}</time>
               </button>)}
             </div> : <Empty icon={sectionInfo.icon} title={loading ? 'Consultando bandeja…' : 'La bandeja está vacía'}
-              message={section === 'entrada' ? 'Los trámites asignados aparecerán aquí.' : 'Al atender una tarea quedará registrada en esta bandeja.'} />}
+              message={section === 'entrada' ? 'Los trámites asignados aparecerán aquí.' : 'Los trámites que inicies y las tareas que atiendas quedarán registrados aquí.'} />}
           </div>
           {selection && <section className="detail" aria-label="Detalle del trámite">
             <div className="detail-top"><span>{'flow' in selection ? 'Nuevo trámite' : 'Ticket #' + selection.ticket}</span>

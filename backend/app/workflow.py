@@ -167,8 +167,24 @@ def incoming(db: Database, user: CurrentUser):
 
 @router.get("/bandejas/salida")
 def outgoing(db: Database, user: CurrentUser):
-    rows = db.execute(task_query().where(Task.actor_id == user.id).order_by(Task.id.desc()))
-    return [task_summary(*row) for row in rows]
+    rows = db.execute(task_query().where(Task.actor_id == user.id))
+    entries = [task_summary(*row) for row in rows]
+    starts = db.execute(
+        select(Ticket, FlowProcess)
+        .join(FlowProcess, (FlowProcess.version_id == Ticket.version_id) & (FlowProcess.tipo == "I"))
+        .where(Ticket.iniciador_id == user.id)
+    )
+    for ticket, step in starts:
+        # The ticket itself records the start, including for existing tickets.
+        # Negative row IDs distinguish starts from actionable task IDs.
+        entries.append({
+            "id": -ticket.id, "ticket_id": ticket.id, "proceso": step.proceso,
+            "descripcion": step.descripcion, "rol": step.rol, "pantalla": step.pantalla,
+            "modo_pantalla": step.modo_pantalla, "pregunta": None, "creada": ticket.inicio,
+            "atendida": ticket.inicio, "actor_id": user.id, "destino": step.procesosiguiente,
+            "respuesta": None, "tipo_registro": "inicio",
+        })
+    return sorted(entries, key=lambda row: (row["atendida"], row["id"]), reverse=True)
 
 
 def step_reference(step):

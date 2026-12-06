@@ -3,7 +3,8 @@ export type TaskNotice = { tarea_id: number; ticket_id: number; descripcion: str
 export type Notices = { sin_leer: number; avisos: TaskNotice[] };
 export type Task = {
   id: number; ticket_id: number; proceso: string; descripcion: string; rol: string;
-  pantalla: string; modo_pantalla: 'confirmacion' | 'formulario'; pregunta: string | null; creada: string; atendida: string | null;
+  pantalla: string; modo_pantalla: 'inicio' | 'confirmacion' | 'formulario'; pregunta: string | null; creada: string; atendida: string | null;
+  tipo_registro?: 'inicio';
   actor?: string | null;
   actor_id: number | null; destino: string | null; respuesta: boolean | null;
 };
