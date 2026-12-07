@@ -19,6 +19,7 @@ type Filters = Record<string, string>;
 const labels: Record<string, string> = {
   registrar: 'Equipo registrado', publicar: 'Flujo publicado', versionar: 'Versión publicada',
   archivar: 'Flujo archivado', eliminar: 'Flujo eliminado',
+  crear_usuario: 'Usuario creado', editar_usuario: 'Usuario actualizado', desactivar_usuario: 'Usuario desactivado',
 };
 const initialQuery = { filters: {} as Filters, page: 1 };
 
@@ -92,7 +93,7 @@ export function Audit({ refresh, formatDate }: { refresh: number; formatDate: (v
           <option value="">Todos los estados</option><option value="pendiente">Pendiente</option><option value="atendida">Atendida</option>
         </select></label>
       </> : <label>Recurso<select value={draft.recurso ?? ''} onChange={event => setField('recurso', event.target.value)}>
-        <option value="">Todos los recursos</option><option value="flujo">Flujo</option><option value="equipo">Equipo</option>
+        <option value="">Todos los recursos</option><option value="flujo">Flujo</option><option value="equipo">Equipo</option><option value="usuario">Usuario</option>
       </select></label>}
       <label>Usuario que actuó<input maxLength={80} value={draft.actor ?? ''} onChange={event => setField('actor', event.target.value)} /></label>
       <label>{mode === 'tareas' ? 'Entrada desde' : 'Desde'}<input type="date" value={draft.desde ?? ''} onChange={event => setField('desde', event.target.value)} /></label>

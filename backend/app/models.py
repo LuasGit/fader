@@ -2,7 +2,7 @@ from datetime import date, datetime
 
 from sqlalchemy import (
     Boolean, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint,
-    Index, String, UniqueConstraint, false, func, text,
+    Index, String, UniqueConstraint, false, func, text, true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -25,6 +25,7 @@ class User(Base):
     nombre: Mapped[str] = mapped_column(String(80), unique=True)
     rol: Mapped[str] = mapped_column(String(20))
     password_hash: Mapped[str] = mapped_column(String(255))
+    activo: Mapped[bool] = mapped_column(Boolean, server_default=true())
 
 
 class LoginSession(Base):

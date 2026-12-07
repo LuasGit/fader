@@ -44,13 +44,17 @@ def identity(user: User) -> Identity:
 
 @router.post("/login")
 def login(credentials: Credentials, response: Response, db: Database) -> Identity:
-    user = db.scalar(select(User).where(User.nombre == credentials.usuario))
+    user = db.scalar(select(User).where(User.nombre == credentials.usuario, User.activo.is_(True)))
     stored_hash = user.password_hash if user else dummy_hash
     try:
         password_hasher.verify(stored_hash, credentials.clave)
     except VerifyMismatchError:
         raise HTTPException(401, "Credenciales inválidas") from None
     if user is None:
+        raise HTTPException(401, "Credenciales inválidas")
+    # Recheck under the account lock before issuing a session.
+    user = db.get(User, user.id, with_for_update=True, populate_existing=True)
+    if user is None or not user.activo or user.password_hash != stored_hash or user.nombre != credentials.usuario:
         raise HTTPException(401, "Credenciales inválidas")
 
     token = secrets.token_urlsafe(32)
@@ -78,6 +82,7 @@ def require_user(db: Database, token: Token = None) -> User:
             .where(
                 LoginSession.token_hash == token_digest(token),
                 LoginSession.vence_en > datetime.now(timezone.utc),
+                User.activo.is_(True),
             )
         )
         if user:

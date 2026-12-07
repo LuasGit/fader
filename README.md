@@ -32,6 +32,12 @@ La campana muestra los avisos de tareas pendientes para tu rol o tu cuenta. Al a
 
 Los roles internos pueden consultar y buscar equipos en **Inventario**. El administrador puede registrar equipos y usar **Administración de flujos** para consultar recorridos protegidos y publicar, reordenar, versionar o retirar flujos lineales. El proxy local de Next.js conserva la cookie de sesión de FastAPI y el navegador usa el mismo origen para el panel y sus solicitudes.
 
+### Gestión de usuarios
+
+En el menú **Usuarios**, el administrador puede crear cuentas, buscar por usuario o rol, editar el rol y cambiar la contraseña. Las contraseñas tienen entre 12 y 256 caracteres. Al editar una cuenta, deja la nueva contraseña vacía si quieres conservar la actual.
+
+Desactivar una cuenta bloquea su acceso y conserva sus referencias en tickets y auditoría. Para reactivarla, vuelve a marcar **Cuenta activa**. Los cambios de nombre de usuario, rol, contraseña o estado cierran las sesiones existentes. Las altas, ediciones y desactivaciones se registran en **Auditoría**.
+
 ### Auditoría
 
 El administrador puede abrir **Auditoría** desde el menú lateral. **Trámites** muestra los pasos pendientes y atendidos, con el usuario que inició el ticket, el actor que atendió el paso, el rol, el flujo y su versión, las fechas, la respuesta y el destino. Selecciona un número de ticket para aislar su recorrido. Los filtros de fecha de esta vista se aplican a la entrada del paso y usan los días de Bolivia.

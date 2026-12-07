@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { FlowAdmin, Inventory } from './operations';
 import { NoticeBell } from './notice-bell';
 import { Audit } from './audit';
+import { Users } from './users';
 import { api, ApiError, roleLabels, screens, starts, type Detail, type Equipment, type Field, type Flow, type Identity, type Notices, type RouteStep, type Task, type TaskNotice } from './workflow';
 
 const sections = {
@@ -14,6 +15,7 @@ const sections = {
   inventario: { title: 'Inventario', description: 'Consulta la condición de los equipos de sonido.', icon: Box },
   flujos: { title: 'Administración de flujos', description: 'Consulta recorridos y publica versiones de tus flujos lineales.', icon: GitBranch },
   auditoria: { title: 'Auditoría', description: 'Revisa quién intervino en un trámite y cuándo cambió de paso.', icon: ScrollText },
+  usuarios: { title: 'Usuarios', description: 'Gestiona las cuentas y sus roles en Fader.', icon: UserRound },
 };
 type Section = keyof typeof sections;
 type Selection = { ticket: number } | { flow: Flow };
@@ -336,7 +338,8 @@ export function Panel() {
 
   const sectionInfo = sections[section];
   const rows = section === 'entrada' || section === 'salida' ? tasks[section] : [];
-  const operations = section === 'inventario' || section === 'flujos' || section === 'auditoria';
+  const adminSection = (key: Section) => key === 'flujos' || key === 'auditoria' || key === 'usuarios';
+  const operations = section === 'inventario' || adminSection(section);
   const actionable = section === 'entrada' && detail?.pendiente &&
     tasks.entrada.some(task => task.id === detail.pendiente?.id) ? detail.pendiente : null;
   const form = actionable?.modo_pantalla === 'confirmacion' ? [] : actionable ? screens[actionable.pantalla] : undefined;
@@ -346,7 +349,7 @@ export function Panel() {
     <aside className="rail">
       <Brand />
       <nav aria-label="Panel">{(Object.entries(sections) as [Section, typeof sectionInfo][]).filter(([key]) =>
-        ((key !== 'flujos' && key !== 'auditoria') || identity.rol === 'administrador') &&
+        (!adminSection(key) || identity.rol === 'administrador') &&
         (key !== 'inventario' || identity.rol !== 'cliente')
       ).map(([key, item]) =>
         <button key={key} onClick={() => navigate(key)} aria-current={section === key ? 'page' : undefined}>
@@ -379,6 +382,7 @@ export function Panel() {
         {section === 'flujos' && <FlowAdmin refresh={refreshOperations} onChange={() => void reload(true)} />}
         {section === 'inventario' && <Inventory canAdd={identity.rol === 'administrador'} refresh={refreshOperations} />}
         {section === 'auditoria' && <Audit refresh={refreshOperations} formatDate={date} />}
+        {section === 'usuarios' && <Users refresh={refreshOperations} onSessionChange={() => window.location.reload()} />}
         {!operations && <div className={selection ? 'work-grid with-detail' : 'work-grid'}>
           <div className="records">
           {section === 'iniciar' ?

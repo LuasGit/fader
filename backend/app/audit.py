@@ -83,7 +83,7 @@ def tasks(
 
 @router.get("/cambios")
 def changes(
-    db: Database, admin: Admin, recurso: Literal["flujo", "equipo"] | None = None,
+    db: Database, admin: Admin, recurso: Literal["flujo", "equipo", "usuario"] | None = None,
     actor: Search = None, desde: date | None = None, hasta: date | None = None,
     pagina: Page = 1, limite: Limit = 25,
 ):
